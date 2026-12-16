@@ -150,6 +150,11 @@
   /* 對話：配色接近 LINE（藍灰底、家長白色泡泡、我方綠色泡泡） */
   .chat .composer { background: #f7f7f7; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 10px; }
   .chat .composer textarea { background: #fff; }
+  /* 回覆功能鎖定中 */
+  .composer.locked textarea, .composer.locked select { background: #eee; color: #999; cursor: not-allowed; }
+  .composer.locked .btn { background: #bbb; cursor: not-allowed; }
+  .lock-note { background: #fff7e6; border: 1px dashed #f59e0b; color: #92400e; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-weight: 700; font-size: 14px; }
+  .lock-note span { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
   .chat .composer .btn { background: #06c755; }
   .thread { display: flex; flex-direction: column; gap: 10px; background: #8cabd8; padding: 14px 12px;
     min-height: 300px; max-height: 60vh; overflow-y: auto; border-radius: var(--radius) var(--radius) 0 0; }
@@ -308,15 +313,17 @@
         <!-- 對話：主要區塊，配色接近 LINE -->
         <div class="section chat">
           <h3>💬 對話</h3>
-          <div class="hint muted" style="margin:-4px 0 8px">在 LINE 官方帳號後台聊天室送出的訊息，LINE 不會傳給系統，所以不會顯示在這裡；從下方回覆的訊息才會出現。</div>
+          <div class="hint muted" style="margin:-4px 0 8px">在 LINE 官方帳號後台聊天室送出的訊息，LINE 不會傳給系統，所以不會顯示在這裡。</div>
           <!-- 跟 LINE 一樣：舊訊息在上、最新在最下面，輸入框在對話下方 -->
           <div class="thread" id="d-thread"></div>
-          <div class="composer">
-            <textarea id="r-text" placeholder="輸入要傳給家長的訊息，會以官方帳號傳到家長的 LINE…"></textarea>
+          <div class="composer locked" id="composer">
+            <!-- 回覆功能暫時鎖定（使用者 2026-12-16 要求），回覆請用 LINE 官方帳號後台；要開放時把 REPLY_LOCKED 改成 false -->
+            <div class="lock-note">🚧 建構中（尚不可回覆使用）<span>請先到 LINE 官方帳號後台回覆家長，回覆後記得回來點進度。</span></div>
+            <textarea id="r-text" placeholder="回覆功能建構中，請先使用 LINE 官方帳號後台回覆" disabled></textarea>
             <div class="bar">
               回覆者
-              <select id="r-sender"><option>顏老師</option><option>陳老師</option><option>雅鎂</option></select>
-              <button class="btn" id="r-send">傳送</button>
+              <select id="r-sender" disabled><option>顏老師</option><option>陳老師</option><option>雅鎂</option></select>
+              <button class="btn" id="r-send" disabled>🔒 傳送</button>
             </div>
             <div class="confirm hidden" id="r-confirm">
               <div id="r-confirm-text"></div>
@@ -370,8 +377,7 @@
     <h3>💬 對話與回覆家長</h3>
     <ul>
       <li>對話跟 LINE 一樣，最新的在最下面。</li>
-      <li>在下方輸入訊息、選「回覆者」，按「傳送」→「確定傳送」，就會用官方帳號傳到家長的 LINE；進度是「詢問中」會自動改成「已回覆」。</li>
-      <li>從這裡傳的訊息會算進官方帳號每月的訊息則數（下方會顯示本月用了幾則）；在 LINE 後台聊天室回覆不算。</li>
+      <li>🚧 <b>從網頁回覆家長的功能還在建構中，目前鎖定不能使用</b>。請到 LINE 官方帳號後台回覆家長，回覆後回來點進度。</li>
       <li>在 LINE 後台聊天室送出的訊息，LINE 不會傳給系統，所以<b>不會出現在這裡</b>，進度也要自己點。</li>
     </ul>
 
@@ -775,9 +781,9 @@
     $('d-trial').value = l.trialDate || '';
     $('d-trial-time').value = l.trialTime || '';
     const src = $('d-trial-src');
-    if (l.trialDate && l.trialSource === '家長提出') { src.className = 'hint warn'; src.textContent = '⚠ 這是家長在訊息裡提出的時間，還沒確認。確認後在下方回覆家長（例：幫您安排 11/8 下午2點 體驗課），進度會自動改成已約試聽。'; }
+    if (l.trialDate && l.trialSource === '家長提出') { src.className = 'hint warn'; src.textContent = '⚠ 這是家長在訊息裡提出的時間，還沒確認。在 LINE 後台跟家長確認後，按「儲存體驗課時間」並把進度點成「已約試聽」。'; }
     else if (l.trialDate && l.trialSource === '網頁回覆') { src.className = 'hint good'; src.textContent = '✓ 時間取自網頁回覆家長的內容'; }
-    else { src.className = 'hint muted'; src.textContent = l.trialDate ? '' : '從這裡回覆家長時寫上體驗課時間，會自動填入。'; }
+    else { src.className = 'hint muted'; src.textContent = l.trialDate ? '' : '跟家長約好後，在這裡填日期、時間並儲存。'; }
 
     // 表單
     $('d-form-sec').classList.toggle('hidden', !l.form);
@@ -867,7 +873,11 @@
     }
   }
 
+  // 回覆家長功能暫時鎖定：行政人員先用 LINE 官方帳號後台回覆。要開放時改成 false，並拿掉 HTML 裡 composer 的 locked 與 disabled。
+  const REPLY_LOCKED = true;
+
   async function loadQuota() {
+    if (REPLY_LOCKED) { $('r-quota').textContent = ''; return; }
     if (state.quota === undefined) {
       try { state.quota = await call('getQuota', getToken()); } catch (e) { state.quota = null; }
     }
@@ -878,7 +888,7 @@
 
   $('r-send').addEventListener('click', () => {
     const l = lead(state.currentId);
-    if (!l) return;
+    if (!l || REPLY_LOCKED) return;
     $('r-err').textContent = '';
     if (!$('r-text').value.trim()) { $('r-err').textContent = '請輸入要傳送的內容'; $('r-text').focus(); return; }
     $('r-confirm-text').textContent = `確定以官方帳號、${$('r-sender').value} 的名義，傳送給「${l.nickname || l.name}」？`;
@@ -887,10 +897,11 @@
   });
   function hideConfirm() {
     $('r-confirm').classList.add('hidden');
-    $('r-send').disabled = false;
+    $('r-send').disabled = REPLY_LOCKED;
   }
   $('r-cancel').addEventListener('click', hideConfirm);
   $('r-ok').addEventListener('click', async () => {
+    if (REPLY_LOCKED) return;
     const id = state.currentId;
     $('r-ok').disabled = true;
     $('r-ok').textContent = '傳送中…';
